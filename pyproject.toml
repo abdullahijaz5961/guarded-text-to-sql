@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "guarded-text-to-sql"
+version = "0.1.0"
+description = "Schema-aware SQL generation, safety enforcement, and confidence scoring"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "pydantic>=2.6",
+    "duckdb>=1.0",
+    "sqlparse>=0.5",
+    "pandas>=2.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "httpx>=0.27"]
+dashboard = ["streamlit>=1.36", "pandas>=2.0"]
+
+
+[project.scripts]
+guarded-sql = "guarded_sql.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
