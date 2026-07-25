@@ -1,13 +1,16 @@
 <div align="center">
 
-# Guarded Text-to-SQL
+# 🗄️ Guarded Text-to-SQL
 
-### Natural-language analytics with read-only execution and hallucination checks
+### Safe Natural-Language Analytics with Query Validation and Confidence Scoring
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
-[![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Service-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![DuckDB](https://img.shields.io/badge/DuckDB-Analytics-FFF000?style=for-the-badge&logo=duckdb&logoColor=000000)](https://duckdb.org/)
+[![SQL](https://img.shields.io/badge/SQL-Validated-4479A1?style=for-the-badge&logo=postgresql&logoColor=white)](https://en.wikipedia.org/wiki/SQL)
+[![License](https://img.shields.io/badge/License-MIT-F7DF1E?style=for-the-badge)](LICENSE)
+
+**A guarded natural-language-to-SQL system designed to prioritise safety, transparency, and result validation.**
 
 </div>
 
@@ -15,78 +18,108 @@
 
 ## Overview
 
-Translates common business questions into SQL for a seeded DuckDB database, blocks destructive operations, requests clarification for ambiguous business terms, executes queries with row limits, and calculates confidence from generation, back-translation, and result sanity signals.
+Guarded Text-to-SQL converts natural-language analytics questions into validated read-only SQL.
 
-## Core capabilities
+The system inspects the active database schema, identifies ambiguity, generates a candidate query, applies structural and security checks, explains the query in plain language, executes it within controlled limits, and validates the resulting data.
 
-| Capability | Implementation |
-|---|---|
-| Schema awareness | Automatic DuckDB table and column introspection. |
-| Ambiguity handling | Structured clarification instead of guessing. |
-| Guardrails | Blocks DDL/DML writes, deep nesting, and unbounded result sets. |
-| Execution audit | SQL, timing, rows, columns, and confidence signals. |
-| Hallucination checks | Rule-based SQL back-translation and result sanity checks. |
-| Evaluation | Golden questions and destructive-query tests. |
+When a question cannot be interpreted confidently, the system requests clarification rather than producing an unsafe query.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-Q[Question] --> S[Relevant schema]
-S --> G[SQL generation]
-G --> A{Ambiguous?}
-A -- yes --> C[Clarification]
-A -- no --> R[Guardrail middleware]
-R --> D[(DuckDB read-only query)]
-D --> V[Back-translation + sanity checks]
-V --> O[Results + confidence]
+    Q[Natural-Language Question] --> I[Intent and Ambiguity Analysis]
+    S[Database Schema] --> C[Schema Context Builder]
+    I --> G[SQL Generator]
+    C --> G
+
+    G --> V[Security and Structure Validator]
+    V -->|Rejected| X[Safe Error or Clarification]
+    V -->|Approved| E[Read-Only Execution]
+
+    E --> R[Result Sanity Checks]
+    R --> B[SQL Back-Translation]
+    B --> F[Confidence Scoring]
+    F --> O[Query, Explanation, and Results]
 ```
 
-## Quick start on Windows
+## Core Capabilities
 
-```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -e ".[dev,dashboard]"
-Copy-Item .env.example .env
-pytest -q
-guarded-sql serve
-```
+| Capability | Description |
+|---|---|
+| Schema introspection | Extracts tables, columns, relationships, and data types |
+| Natural-language interpretation | Maps analytical questions to schema concepts |
+| Ambiguity detection | Requests clarification when multiple interpretations are possible |
+| Read-only enforcement | Blocks inserts, updates, deletes, DDL, and unsafe operations |
+| Query validation | Checks structure, referenced tables, columns, and complexity |
+| Automatic limits | Restricts result volume and expensive query behaviour |
+| SQL back-translation | Explains generated queries in readable language |
+| Result validation | Detects empty, suspicious, or inconsistent output |
+| Multi-query agreement | Compares alternative query interpretations when needed |
+| Confidence scoring | Combines schema alignment, safety, execution, and result signals |
+| Auditability | Preserves the generated query and validation decisions |
 
-API documentation: `http://localhost:8608/docs`
+## Safety Controls
 
-## Docker
+- read-only query enforcement;
+- statement-type validation;
+- table and column verification;
+- configurable row limits;
+- restricted nesting and query depth;
+- blocked multi-statement execution;
+- controlled database connections;
+- timeout and execution safeguards;
+- ambiguity-based refusal.
 
-```powershell
-Copy-Item .env.example .env
-docker compose up --build
-```
+## Engineering Highlights
 
-## Repository layout
+- DuckDB analytics database
+- SQLite fallback
+- Runtime schema introspection
+- Typed request and response models
+- SQL structural validation
+- Plain-language query explanation
+- Result-level sanity checks
+- Confidence score breakdown
+- FastAPI interface
+- Seeded relational sample data
+- Deterministic offline operation
+- Automated safety tests
 
-```text
-src/        application and domain logic
-tests/      automated tests
-data/       safe sample inputs and seed data
-dashboard/  Streamlit review and analytics UI
-scripts/    seed, evaluation, and demo commands
-docs/       architecture notes
-```
+## Technology Stack
 
-## Configuration and safety
+| Layer | Technology |
+|---|---|
+| API | FastAPI |
+| Database | DuckDB with SQLite fallback |
+| Validation | Pydantic and SQL safety checks |
+| Configuration | Environment variables |
+| Storage | Local relational database |
+| Deployment | Docker |
+| Testing | Pytest |
 
-- The default mode is offline and uses deterministic demo adapters.
-- Cloud providers are optional and require keys placed only in `.env` or repository secrets.
-- Sample data is synthetic. Do not upload private production logs or documents.
-- Run `pytest -q` before every push.
+## Design Principles
 
-### Example
+1. Generating SQL is only one stage of a safe analytics workflow.
+2. Ambiguous questions should produce clarification rather than speculation.
+3. Generated queries must remain read-only and explainable.
+4. Result quality should be validated after execution.
+5. Confidence should reflect multiple independent safety and quality signals.
 
-```powershell
-guarded-sql query "Which customer has the highest paid revenue?"
-streamlit run dashboard/app.py
-```
+## Security
+
+- The service blocks write operations and schema modification.
+- Database credentials are stored outside source control.
+- Access should be limited to approved schemas and views.
+- Sensitive columns should be excluded from the exposed schema context.
+- Production deployments should use read-only database accounts.
+
 ## License
 
-[MIT](LICENSE)
+This project is licensed under the [MIT License](LICENSE).
+
+<div align="center">
+
+**Guarded Text-to-SQL — natural-language analytics with explicit safety boundaries.**
+
+</div>
